@@ -1,13 +1,14 @@
 name: deploy preview docs
 
 on:
-  issue_comment:
-    types:
-      - created
+  pull_request_target:
+    branches:
+      - main
+    paths:
+      - "fern/**"
 
 jobs:
   preview-docs:
-    if: ${{ github.event.issue.pull_request != null }}
     runs-on: ubuntu-latest
 
     permissions:
@@ -16,13 +17,14 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
-          ref: refs/pull/${{ github.event.issue.number }}/head
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          allow-unsafe-pr-checkout: true
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
 
@@ -38,3 +40,15 @@ jobs:
           preview_url=$(echo "$output" | grep -oP '(?<=Published docs to )https://[^\s]*')
           # Set the output for the step
           echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
+      - name: Comment PR with URL using github-actions bot
+        uses: actions/github-script@v9
+        if: ${{ steps.generate_docs.outputs.preview_url }}
+        with:
+          script: |
+            const preview_url = '${{ steps.generate_docs.outputs.preview_url }}';
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `Published docs preview URL: ${preview_url}`
+            })
