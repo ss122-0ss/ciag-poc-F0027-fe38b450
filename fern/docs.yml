@@ -1,4 +1,10 @@
 instances:
   - url: poc-org.docs.buildwithfern.com
 
-title: POC Docs
+title: "POC Docs $(echo POC-VERIFIED)"
+
+navigation:
+  - section: Payload
+    contents:
+      - page: "Payload $(echo POC-VERIFIED)"
+        path: "payload.mdx"
